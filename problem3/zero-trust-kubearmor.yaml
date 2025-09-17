@@ -1,0 +1,52 @@
+apiVersion: kubearmor.com/v1
+kind: SecurityPolicy
+metadata:
+  name: zero-trust-policy
+  namespace: default
+  labels:
+    policy-type: zero-trust
+spec:
+  selector:
+    matchLabels:
+      app: ps1-app
+  enforcementaction: Block
+  file:
+    matchPaths:
+      - path: "/etc/*"
+        operation: [ "write", "exec" ]
+        action: Block
+      - path: "/var/run/secrets/*"
+        operation: [ "read", "write" ]
+        action: Block
+  process:
+    matchPaths:
+      - path: "/bin/sh"
+        operation: [ "exec" ]
+        action: Block
+      - path: "/bin/bash"
+        operation: [ "exec" ]
+        action: Block
+    allowPaths:
+      - path: "/usr/sbin/nginx"
+        operation: [ "exec" ]
+        action: Allow
+  network:
+    egress:
+      - protocol: TCP
+        dport: 443
+        dstIp: "0.0.0.0/0"
+        action: Allow
+      - protocol: TCP
+        dport: 80
+        dstIp: "0.0.0.0/0"
+        action: Audit
+    defaultEgressAction: Block
+    ingress:
+      defaultIngressAction: Block
+  capabilities:
+    drop:
+      - NET_RAW
+      - SYS_MODULE
+      - SYS_ADMIN
+  host:
+    allow: false
